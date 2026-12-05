@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+#
+# Runs the lint and tier-1 test gate before a push.
+#
+# This stands in for a CI runner: LightWeaver is developed on a single Mac, so there is no
+# remote macOS runner to enforce `make check`. Bypass with `git push --no-verify` when the
+# gate is genuinely not applicable.
+
+set -euo pipefail
+
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+cd "$REPO_ROOT"
+
+if [[ ! -d Vendor/mpv/artifacts/Libmpv.xcframework ]]; then
+    printf '\033[1;33mpre-push:\033[0m skipping checks — libmpv not built (run "make mpv")\n'
+    exit 0
+fi
+
+printf '\033[1;34mpre-push:\033[0m make check\n'
+make check

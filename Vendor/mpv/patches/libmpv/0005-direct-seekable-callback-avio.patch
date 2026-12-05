@@ -1,0 +1,13 @@
+diff --git a/demux/demux_lavf.c b/demux/demux_lavf.c
+--- a/demux/demux_lavf.c
++++ b/demux/demux_lavf.c
+@@ -1037,6 +1037,9 @@
+         }
+         priv->pb->read_seek = mp_read_seek;
+         priv->pb->seekable = demuxer->seekable ? AVIO_SEEKABLE_NORMAL : 0;
++        if (demuxer->seekable && priv->stream->info &&
++            strcmp(priv->stream->info->name, "stream_callback") == 0)
++            priv->pb->direct = 1;
+         avfc->pb = priv->pb;
+         if (stream_control(priv->stream, STREAM_CTRL_HAS_AVSEEK, NULL) > 0)
+             demuxer->seekable = true;

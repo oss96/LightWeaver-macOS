@@ -1,0 +1,190 @@
+# Generated into LightWeaver.xcodeproj by `make generate`. The project file itself is not
+# committed: pbxproj diffs are unreviewable and conflict on every branch, so this file is
+# the source of truth for anything Xcode needs that Package.swift cannot express — the app
+# bundle, Info.plist, entitlements, and signing.
+
+name: LightWeaver
+
+options:
+  bundleIdPrefix: com.ossalali
+  createIntermediateGroups: true
+  developmentLanguage: en
+  deploymentTarget:
+    macOS: "26.0"
+  groupSortPosition: top
+  generateEmptyDirectories: true
+
+settings:
+  base:
+    # D1: Apple Silicon only. ONLY_ACTIVE_ARCH stays on for release too, because there is
+    # no second architecture to build.
+    ARCHS: arm64
+    ONLY_ACTIVE_ARCH: YES
+    MACOSX_DEPLOYMENT_TARGET: "26.0"
+    SDKROOT: macosx
+
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    SWIFT_UPCOMING_FEATURE_EXISTENTIAL_ANY: YES
+
+    # Mirrors the Windows repo's `-warnaserror`. Warnings that are allowed to accumulate
+    # stop being read.
+    SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+    GCC_TREAT_WARNINGS_AS_ERRORS: YES
+
+    ENABLE_HARDENED_RUNTIME: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    DEAD_CODE_STRIPPING: YES
+    CLANG_ENABLE_OBJC_WEAK: YES
+
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+
+    # Local builds sign with the owner's Apple Development certificate. The Keychain keys
+    # its no-prompt access list by team identifier, which only an Apple-issued certificate
+    # carries; a self-signed identity is keyed by code hash instead, so every rebuild
+    # prompted for the login password.
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: "Apple Development"
+    DEVELOPMENT_TEAM: 8UC7U36F9N
+    CODE_SIGNING_REQUIRED: YES
+    CODE_SIGNING_ALLOWED: YES
+
+packages:
+  LightWeaver:
+    path: .
+
+targets:
+  LightWeaver: &lightWeaverApplication
+    type: application
+    platform: macOS
+    sources:
+      - path: App
+    # Info.plist and the entitlements file are GENERATED from the properties below and
+    # written to Generated/, which holds nothing else. Nothing under App/ is generated, so
+    # App/ is unambiguously hand-written source. Scripts/generate.sh additionally marks the
+    # output read-only, so an attempt to edit the wrong file fails instead of being
+    # silently discarded on the next `make generate`.
+    info:
+      path: Generated/Info.plist
+      properties:
+        CFBundleDevelopmentRegion: en
+        CFBundleExecutable: $(EXECUTABLE_NAME)
+        CFBundleIdentifier: $(PRODUCT_BUNDLE_IDENTIFIER)
+        CFBundleInfoDictionaryVersion: "6.0"
+        CFBundleName: $(LIGHTWEAVER_DISPLAY_NAME)
+        CFBundleDisplayName: $(LIGHTWEAVER_DISPLAY_NAME)
+        CFBundlePackageType: APPL
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.video
+        LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
+        NSHighResolutionCapable: true
+        NSSupportsAutomaticGraphicsSwitching: true
+        NSPrincipalClass: NSApplication
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+        # LGPLv3 §4(d) requires the combined work to state that it uses the library and
+        # to name the licence. This string is that notice.
+        NSHumanReadableCopyright: >-
+          LightWeaver. Bundles libmpv, licensed under the GNU Lesser General Public
+          License v3. The bundled Frameworks/Libmpv.framework may be replaced with a
+          user-built libmpv.
+    entitlements:
+      path: Generated/LightWeaver.entitlements
+      properties:
+        # MoltenVK and libplacebo compile shaders at runtime, which the hardened runtime
+        # blocks by default. Without this the gpu-next path fails to initialize in a
+        # signed build while working fine unsigned.
+        com.apple.security.cs.allow-jit: true
+        # Required for LGPLv3 §4(d)(0) to actually function, not a convenience. Library
+        # validation refuses to load a dylib signed by a different Team ID, so a user who
+        # replaces the bundled Libmpv.framework with their own build would get a crash
+        # instead of a working app — defeating the point of shipping libmpv dynamically.
+        com.apple.security.cs.disable-library-validation: true
+        com.apple.security.cs.allow-unsigned-executable-memory: true
+    dependencies:
+      - package: LightWeaver
+        product: LightWeaverUI
+      - package: LightWeaver
+        product: LightWeaverPlayer
+      - package: LightWeaver
+        product: LightWeaverCore
+    settings: &applicationSettings
+      base: &applicationBaseSettings
+        PRODUCT_NAME: LightWeaver
+        # Scripts/build.sh labels Debug builds with their worktree, so instances started
+        # side by side can be told apart. The bundle identifier stays shared on purpose.
+        LIGHTWEAVER_DISPLAY_NAME: LightWeaver
+        PRODUCT_BUNDLE_IDENTIFIER: com.ossalali.LightWeaver
+        INFOPLIST_FILE: Generated/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # The design's one garnet tint, which AppKit menus and stock controls pick up.
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        # Libmpv.framework is embedded by the Libmpv binary target; the loader needs the
+        # bundle's Frameworks directory on its runpath to resolve
+        # @rpath/Libmpv.framework/Versions/A/Libmpv.
+        LD_RUNPATH_SEARCH_PATHS:
+          - "$(inherited)"
+          - "@executable_path/../Frameworks"
+        COMBINE_HIDPI_IMAGES: YES
+      configs:
+        Release:
+          # Xcode otherwise injects com.apple.security.get-task-allow — "any debugger may
+          # attach to me" — into the signature. Apple's notary service rejects a
+          # distribution build carrying it, and it would undercut the hardened runtime.
+          # The cost is that Release builds cannot be debugged locally, which is correct.
+          CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO
+
+  LightWeaverVerification:
+    <<: *lightWeaverApplication
+    settings:
+      <<: *applicationSettings
+      base:
+        <<: *applicationBaseSettings
+        PRODUCT_NAME: LightWeaverVerification
+        LIGHTWEAVER_DISPLAY_NAME: LightWeaverVerification
+        PRODUCT_BUNDLE_IDENTIFIER: com.ossalali.LightWeaver.UIVerification
+
+  LightWeaverUIAutomationTests:
+    type: bundle.ui-testing
+    platform: macOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: LightWeaverVerification
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ossalali.LightWeaver.UIAutomationTests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: LightWeaverVerification
+
+
+schemes:
+  LightWeaver:
+    build:
+      targets:
+        LightWeaver: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      gatherCoverageData: true
+    archive:
+      config: Release
+
+  LightWeaverUIAutomation:
+    build:
+      targets:
+        LightWeaverVerification: all
+        LightWeaverUIAutomationTests: [test]
+    test:
+      config: Debug
+      targets:
+        - LightWeaverUIAutomationTests
+      environmentVariables:
+        LIGHTWEAVER_UI_REAL_SERVER_URL: "$(LIGHTWEAVER_UI_REAL_SERVER_URL)"
+        LIGHTWEAVER_UI_REAL_SERVER_MODE: "$(LIGHTWEAVER_UI_REAL_SERVER_MODE)"
+        LIGHTWEAVER_UI_REAL_SERVER_PROFILE: "$(LIGHTWEAVER_UI_REAL_SERVER_PROFILE)"
+        LIGHTWEAVER_UI_FIXTURE_URL: "$(LIGHTWEAVER_UI_FIXTURE_URL)"
+        LIGHTWEAVER_UI_STORAGE_ROOT: "$(LIGHTWEAVER_UI_STORAGE_ROOT)"

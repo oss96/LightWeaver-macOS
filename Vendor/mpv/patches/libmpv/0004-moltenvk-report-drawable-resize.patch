@@ -1,0 +1,51 @@
+diff --git a/video/out/vulkan/context_moltenvk.m b/video/out/vulkan/context_moltenvk.m
+--- a/video/out/vulkan/context_moltenvk.m
++++ b/video/out/vulkan/context_moltenvk.m
+@@ -26,6 +26,8 @@
+ struct priv {
+     struct mpvk_ctx vk;
+     CAMetalLayer *layer;
++    int width;
++    int height;
+ };
+ 
+ static void moltenvk_uninit(struct ra_ctx *ctx)
+@@ -73,17 +75,34 @@
+     return false;
+ }
+ 
+-static bool moltenvk_reconfig(struct ra_ctx *ctx)
++static bool moltenvk_resize(struct ra_ctx *ctx)
+ {
+     struct priv *p = ctx->priv;
+     CGSize s = p->layer.drawableSize;
+-    ra_vk_ctx_resize(ctx, s.width, s.height);
+-    return true;
++    p->width = (int)s.width;
++    p->height = (int)s.height;
++    return ra_vk_ctx_resize(ctx, p->width, p->height);
+ }
+ 
++static bool moltenvk_reconfig(struct ra_ctx *ctx)
++{
++    return moltenvk_resize(ctx);
++}
++
+ static int moltenvk_control(struct ra_ctx *ctx, int *events, int request, void *arg)
+ {
+-    return VO_NOTIMPL;
++    struct priv *p = ctx->priv;
++    if (request != VOCTRL_CHECK_EVENTS)
++        return VO_NOTIMPL;
++
++    CGSize s = p->layer.drawableSize;
++    if ((int)s.width == p->width && (int)s.height == p->height)
++        return VO_TRUE;
++
++    if (!moltenvk_resize(ctx))
++        return VO_ERROR;
++    *events |= VO_EVENT_RESIZE;
++    return VO_TRUE;
+ }
+ 
+ const struct ra_ctx_fns ra_ctx_vulkan_moltenvk = {

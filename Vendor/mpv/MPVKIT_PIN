@@ -1,0 +1,11 @@
+# Pinned upstream build inputs for LightWeaver's libmpv.dylib.
+# Bumping any value here is a deliberate act: re-run `make mpv` and re-verify
+# the LGPL provenance gates in build.sh before committing the new pin.
+
+MPVKIT_REPO=https://github.com/mpvkit/MPVKit
+MPVKIT_TAG=1.0.0
+MPVKIT_COMMIT=288527dffbc6d3e63cce147fc7b520c64a791603
+
+# Transitively pinned by the MPVKit tag above; recorded for provenance only.
+MPV_VERSION=v0.41.0
+FFMPEG_VERSION=n8.1.2
